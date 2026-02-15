@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8" />
+<title>اختبار منحنى الموقع-الزمن للسيارتين - خطوط تمر بزوايا المربعات</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  text-align: center;
+  background: #f7fbff;
+}
+canvas {
+  background: white;
+  border: 2px solid black;
+  margin-top: 20px;
+}
+.question {
+  margin-top: 20px;
+  font-size: 18px;
+}
+button {
+  margin: 5px;
+  padding: 8px 15px;
+  cursor: pointer;
+}
+#result {
+  font-weight: bold;
+  margin-top: 10px;
+}
+</style>
+</head>
+<body>
+
+<h2>اقرأ الرسم البياني ثم أجب عن الأسئلة</h2>
+
+<canvas id="graph" width="650" height="450"></canvas>
+
+<div id="quiz"></div>
+
+<p id="result"></p>
+<p>الدرجة: <span id="score">0</span> / 5</p>
+
+<script>
+const canvas = document.getElementById("graph");
+const ctx = canvas.getContext("2d");
+let score = 0;
+
+// إعدادات الرسم (مضبوطة بدقة)
+const marginLeft = 80;
+const marginBottom = 380;
+const graphWidth = 560;  // 8 مربعات × 70 px لكل مربع عرض
+const graphHeight = 350; // 7 مربعات × 50 px لكل مربع ارتفاع
+const squareWidth = graphWidth / 8;  // 70
+const squareHeight = graphHeight / 7; // 50
+
+function drawGraph() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // رسم شبكة مربعات 7 عمودي × 8 أفقي
+  ctx.strokeStyle = "#cccccc";
+  ctx.lineWidth = 1;
+  
+  // خطوط عمودية (8 خطوط)
+  for(let i = 0; i <= 8; i++){
+    let x = marginLeft + i * squareWidth;
+    ctx.beginPath();
+    ctx.moveTo(x, marginBottom);
+    ctx.lineTo(x, marginBottom - graphHeight);
+    ctx.stroke();
+  }
+  
+  // خطوط أفقية (7 خطوط)
+  for(let i = 0; i <= 7; i++){
+    let y = marginBottom - i * squareHeight;
+    ctx.beginPath();
+    ctx.moveTo(marginLeft, y);
+    ctx.lineTo(marginLeft + graphWidth, y);
+    ctx.stroke();
+  }
+
+  // المحاور سوداء وعريضة
+  ctx.strokeStyle = "black";
+  ctx.lineWidth = 2;
+
+  // محور الزمن (أفقي)
+  ctx.beginPath();
+  ctx.moveTo(marginLeft, marginBottom);
+  ctx.lineTo(marginLeft + graphWidth, marginBottom);
+  ctx.stroke();
+
+  // محور الموقع (عمودي)
+  ctx.beginPath();
+  ctx.moveTo(marginLeft, marginBottom);
+  ctx.lineTo(marginLeft, marginBottom - graphHeight);
+  ctx.stroke();
+
+  ctx.fillStyle = "black";
+  ctx.font = "14px Arial";
+
+  // أرقام الزمن (0 إلى 40) كل 5 دقائق (8 خطوات)
+  for(let i=0; i <= 8; i++){
+    let x = marginLeft + i * squareWidth;
+    ctx.fillText(i*5, x - 10, marginBottom + 25);
+  }
+
+  // أرقام الموقع (0 إلى 60) كل 10 كم (7 خطوات)
+  for(let i=0; i <= 7; i++){
+    let y = marginBottom - i * squareHeight;
+    ctx.fillText(i*10, marginLeft - 35, y + 5);
+  }
+
+  // عناوين المحاور
+  ctx.fillText("الزمن (min)", marginLeft + graphWidth / 2 - 30, marginBottom + 50);
+  ctx.save();
+  ctx.translate(marginLeft - 55, marginBottom - graphHeight / 2 + 20);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText("الموقع (km)", 0, 0);
+  ctx.restore();
+
+  // علامة الشمال على محور الموقع
+  ctx.fillText("N ↑", marginLeft - 50, marginBottom - graphHeight - 20);
+
+  // خطوط السيارات تمر بزوايا المربعات فقط:
+
+  // السيارة A: من (0 min, 0 km) عند (marginLeft, marginBottom)
+  // إلى (40 min, 60 km) عند (marginLeft + 8*squareWidth, marginBottom - 7*squareHeight)
+  ctx.strokeStyle = "blue";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(marginLeft, marginBottom); // (0,0)
+  ctx.lineTo(marginLeft + 8 * squareWidth, marginBottom - 7 * squareHeight); // (40,60)
+  ctx.stroke();
+
+  // السيارة B: من (0 min, 50 km) إلى (40 min, 0 km)
+  // (0,50) = marginBottom - (50/60)*graphHeight ≈ 50 km = 5 مربعات عمودي (كل مربع 10 كم)
+  // إذن موقع البداية (0, 50km) = marginBottom - 5*squareHeight
+  // موقع النهاية (40,0) = marginBottom
+  ctx.strokeStyle = "red";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(marginLeft, marginBottom - 5 * squareHeight); // (0 min, 50 km)
+  ctx.lineTo(marginLeft + 8 * squareWidth, marginBottom);  // (40 min, 0 km)
+  ctx.stroke();
+
+  // كتابة الحروف A و B على الخطوط بشكل واضح
+  ctx.fillStyle = "blue";
+  ctx.fillText("A", marginLeft + 5 * squareWidth + 5, marginBottom - 4 * squareHeight);
+  ctx.fillStyle = "red";
+  ctx.fillText("B", marginLeft + 4 * squareWidth + 5, marginBottom - 2 * squareHeight);
+}
+
+drawGraph();
+
+const questions = [
+  {
+    q:"أ) ما اتجاه حركة السيارة A؟",
+    options:["الشمال","الجنوب"],
+    answer:0
+  },
+  {
+    q:"ب) ما اتجاه حركة السيارة B؟",
+    options:["الشمال","الجنوب"],
+    answer:1
+  },
+  {
+    q:"ت) ما موقع السيارة A عند 10 min؟",
+    options:["10 km","20 km","30 km"],
+    answer:1
+  },
+  {
+    q:"ث) ما موقع السيارة B عند 30 min؟",
+    options:["10 km","20 km","30 km"],
+    answer:0
+  },
+  {
+    q:"ج) متى تقابلت السيارتان؟",
+    options:["10 min","15 min","20 min"],
+    answer:1
+  }
+];
+
+let current = 0;
+
+function loadQuestion(){
+  if(current >= questions.length){
+    document.getElementById("quiz").innerHTML = "<h3>انتهى الاختبار 🎉</h3>";
+    return;
+  }
+  let q = questions[current];
+  let html = "<div class='question'>" + q.q + "</div>";
+  q.options.forEach((opt,i) => {
+    html += `<button onclick='checkAnswer(${i})'>${opt}</button>`;
+  });
+  document.getElementById("quiz").innerHTML = html;
+}
+
+function checkAnswer(choice){
+  if(choice === questions[current].answer){
+    score++;
+    document.getElementById("result").innerHTML = "✅ إجابة صحيحة";
+  } else {
+    document.getElementById("result").innerHTML = "❌ إجابة خاطئة";
+  }
+  document.getElementById("score").innerText = score;
+  current++;
+  setTimeout(() => {
+    document.getElementById("result").innerHTML = "";
+    loadQuestion();
+  }, 1000);
+}
+
+loadQuestion();
+</script>
+
+</body>
+</html>
